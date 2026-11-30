@@ -1,0 +1,687 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=25mm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{textcomp}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=blue,urlcolor=blue}
+\lstset{basicstyle=\ttfamily\small,columns=fullflexible,keepspaces=true,
+breaklines=true,frame=single,showstringspaces=false,tabsize=4}
+\setlist{itemsep=3pt,topsep=4pt}
+\usepackage{tikz}
+
+\newtheorem{exercise}{Exercise}
+
+\title{Filtering Noisy Measurements}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\noindent\textbf{Target audience:} Young engineers with undergraduate degrees in EE, ECE, ME, or related disciplines.
+
+\noindent\textbf{Prerequisites:} Basic familiarity with Python, variables, arrays, and plotting. No prior knowledge of signal processing is assumed.
+
+\noindent\textbf{Estimated time:} 2--3 hours for the main module and exercises. Advanced materials are optional.
+
+\section{Introduction: Why do we need filtering?}
+Sensors measure physical quantities such as temperature, acceleration,
+angular velocity, pressure, and water quality. In an ideal world, a
+sensor would report the exact value of the quantity being measured. In
+practice, measurements are affected by noise. Filtering is a way to
+reduce that noise. Filtering can be when the sensor
+measurements are still in the form of a voltage or current, or after
+they are sampled, digitized and stored in a computer. The first is
+called \emph{analog filtering} and the latter is called \emph{digital filtering}.
+
+Digital filtering is more convenient, though analog filtering is
+better in many ways. Here we discuss digital filtering. For example,
+suppose a temperature sensor is measuring water whose actual
+temperature is approximately 25~\textdegree C. The sensor data may
+look like:
+\begin{center}
+\begin{tabular}{cc}
+\toprule
+Time (s) & Measured temperature (\textdegree C)\\
+\midrule
+0.0 & 25.2\\
+0.1 & 24.7\\
+0.2 & 25.4\\
+0.3 & 24.8\\
+0.4 & 25.1\\
+0.5 & 24.6\\
+\bottomrule
+\end{tabular}
+\end{center}
+The actual temperature may not have changed that rapidly, but the
+measured values fluctuate. This fluctuation is called
+\textbf{measurement noise}. A common way to reduce such rapid
+measurement noise is to use a \emph{low-pass filter}. As the name
+suggests, a low-pass filter reduces rapid, that is, high-frequency fluctuations
+in a signal while allowing slower changes, that is, low-freqiency
+components, to pass through. 
+
+For example:
+\begin{itemize}
+\item A temperature sensor should generally not show large changes
+  from one measurement to the next though the actual changes of the
+  temperature is likely to be much slower.
+\item An accelerometer may contain high-frequency changes that come
+  from vibrations but not due to actual motion of the body that is of
+  real interest.
+\item A pressure sensor may have small rapid fluctuations that obscure the underlying pressure variation.
+\end{itemize}
+
+In this module, we will learn the simplest useful low-pass filter and implement it in Python.
+
+\section{Background: What is a sampled signal?}
+\subsection{Continuous-time signals}
+Consider the temperature of water in a tank. We can represent the
+temperature as a function of time, denoting it as $T(t)$ where $t$ is
+the continuous time, measured in, say, seconds.  The temperature $T$
+is therefore a \emph{continuous-time variable}. It exists at every instant of time, even when we are not measuring it.
+
+When  a sensor is used with a computer, it does not send a continuous
+stream of mathematical values to the computer. Instead, the computer
+obtains measurements at particular instants. This is called
+sampling. 
+
+\subsection{Sampling}
+Suppose we measure the temperature once every 0.1 seconds, meaning we
+obtain 10 measurements every second. The sampling interval in general denoted by
+$\delta t$, and the corresponding \emph{sampling frequency} is denoted
+by$f_s$. The two are related by
+\begin{align*}
+\boxed{f_s=\frac{1}{\delta t}.}
+\end{align*}
+In this example,
+\begin{align*}
+\delta t =0.1\ \text{seconds} \Leftrightarrow f_s=\frac{1}{0.1}=10\ \text{Hz}.
+\end{align*}
+Note that ``we measure a value once every 0.1 seconds'' is another way
+of saying that ``we obtain 10 measurements every second''. In this
+example, the measurements occur at times
+\begin{align*}
+0,\quad 0.1,\quad 0.2,\quad 0.3,\quad \ldots
+\end{align*}
+We can represent these times using an integer index \(k\), and the
+times (in seconds) in which the $k$-th measurement is obtained is
+denote $t_k$, where
+\begin{align*}
+t_k=k \delta t.
+\end{align*}
+The sampled temperature measurements can then be written as
+\begin{align*}
+T_0,\quad T_1,\quad T_2,\quad T_3,\quad \ldots
+\end{align*}
+where
+\begin{align*}
+T_k:=T(t) \vert_{t=k \delta t}.
+\end{align*}
+The notation \(T_k\) simply means the value of the signal $T(t)$
+at the \(k\)-th sampling instant.
+
+
+In general, if the continuous-time signal is $x(t)$, then the sampled
+signal is represented as $x_k$, where
+\begin{align*}
+\boxed{x_k=x(k \delta t), k=0,1,2,\dots }
+\end{align*}
+We will use \(x_k\) to represent the noisy sensor measurements from now
+on. 
+
+
+
+% Note that the sampled values are not stored exactly in the computer
+% since a real number may require infinite number of digits after the
+% decimal place; think of $\pi$. The sensor value is first digitized,
+% meaning it is approximated as a rational number that can be
+% represented by a certain number of bits. This is called
+% digitization. Any value available in a computer is already digitized. 
+
+
+\section{The simplest low-pass filter}
+We will assume that the measurements are taken at
+approximately equal time intervals. This assumption is important
+because the filter we implement uses the same coefficient for every
+measurement.
+
+
+Let \(x_k\) be the noisy sensor measurement at sampling instant
+\(k\). Let \(y_k\) be the filtered measurement at the same
+instant. A filter should be thought of an ``input-output machine'' that takes the
+noisy measurements as inputs and produces a -hopefully- less noisy
+version of that at the output; see the figure below.
+
+\begin{center}
+  \begin{tikzpicture}[>=stealth, thick]
+    % Filter block
+    \draw (0,0) rectangle (2,1);
+    \node at (1,0.5) {Filter};
+
+    % Input arrow
+    \draw[->] (-1.5,0.5) -- (0,0.5);
+    \node at (-1.5,0.8) {$x_k$};
+
+    % Output arrow
+    \draw[->] (2,0.5) -- (3.5,0.5);
+    \node at (3.5,0.8) {$y_k$};
+\end{tikzpicture}
+\end{center}
+
+The simplest filter to reduce noise is given by the following recursion:
+\begin{align*}
+\boxed{y_{k+1}=a y_k+b x_k,}
+\end{align*}
+where $a,b$ are filter parameters that the filter designer has to
+choose. This is a recursive equation. It means that the next filtered value is calculated using:
+\begin{enumerate}
+\item The previous filtered value \(y_k\).
+\item The current noisy measurement \(x_k\).
+\end{enumerate}
+The constants \(a\) and \(b\) determine how much influence each of these values has.
+
+For example, suppose
+\begin{align*}
+a=0.9,\qquad b=0.1.
+\end{align*}
+Then
+\begin{align*}
+y_{k+1}=0.9y_k+0.1x_k.
+\end{align*}
+The next filtered value is calculated by taking 90\% of the previous filtered value and 10\% of the current measurement. This is a weighted average of the two values.
+
+\subsection{Why does this reduce noise?}
+Suppose the previous filtered temperature is
+\begin{align*}
+y_k=25.0
+\end{align*}
+and the current sensor measurement is
+\begin{align*}
+x_k=27.0.
+\end{align*}
+The sensor measurement has suddenly increased by 2~\textdegree C. Using \(a=0.9\) and \(b=0.1\),
+\begin{align*}
+y_{k+1} =0.9(25.0)+0.1(27.0) =25.2.
+\end{align*}
+The filtered value increases by only 0.2~\textdegree C instead of 2~\textdegree C. The filter does not immediately follow the sudden fluctuation in the measurement. This is the basic mechanism by which the filter reduces noise.
+
+\section{Why should \(0 < a <1, b=1-a\)?}
+Notice the numerical example above: we choose $a$ and $b$ such that
+both of them are less than $1$  and $a+b =1$. This is because we want
+the filter to reduce noise, but we do not want it to introduce an
+error when the actual sensor value is constant. Suppose the sensor is measuring a constant temperature:
+\begin{align*}
+x_k= T_0
+\end{align*}
+for every \(k\), where $T_0$ is a constant. If the filter's output has
+settled, we would like that output to be
+\begin{align*}
+y_k= T_0.
+\end{align*}
+Substituting \(x_k= T_0, y_k= T_0, y_{k+1} = T_0\) into the filter equation gives
+\begin{align*}
+T_0 &= (a+b) T_0 & \Rightarrow a+b = 1
+\end{align*}
+The reason for both $a$ and $b$ to be in $(0,1)$ is
+\emph{stability}. We skip it here, but you can understand that by
+consulting a textbook. 
+
+In summary, the basic filter equation becomes
+\begin{align*}
+\boxed{y_{k+1}=a y_k+(1-a)x_k}.
+\end{align*}
+for some $a$ that has to be chosen to be in the interval $(0,1)$. This is the form we will use throughout this module.
+
+\subsection{Interpretation as a weighted average}
+Since \(0\leq a\leq 1\), the equation
+\begin{align*}
+y_{k+1}=a y_k+(1-a)x_k
+\end{align*}
+is a weighted average. The two weights are \(a\) and \(1-a\). They add up to one.
+\begin{center}
+\begin{tabular}{ccc}
+\toprule
+\(a\) & \(1-a\) & Interpretation\\
+\midrule
+0.0 & 1.0 & Use only the current measurement\\
+0.5 & 0.5 & Equal weight to previous output and current measurement\\
+0.9 & 0.1 & Much more weight to the previous output\\
+0.99 & 0.01 & Change the output very slowly\\
+\bottomrule
+\end{tabular}
+\end{center}
+Notice that when \(a=0\),
+\begin{align*}
+y_{k+1}=x_k.
+\end{align*}
+There is no filtering. When \(a\) is close to 1, the output changes
+slowly and rapid fluctuations are reduced more strongly. However,
+there is a trade-off. A large value of \(a\) also makes the filter
+slow to respond when the actual sensor value changes.
+
+
+\section{Initialising the filter}
+The filter equation requires a previous output value. At the beginning
+of the measurement sequence, we do not yet have one. A simple and
+sensible choice is to initialise the filter using the first measurement:
+\begin{align*}
+\boxed{y_0=x_0}.
+\end{align*}
+
+\begin{exercise}
+  Consider a sensor that is extremely noisy, so that choosing the
+  initial value of the filtered output as the sensor reading at that
+  instant is likely to produce a highly erroneous initial filtered
+  value, which will cuase large transients. You want to avoid
+  that. How would you initialize the filter to address this issue?
+\end{exercise}
+\section{Implementing the filter in Python}
+We will implement the filter directly using a ``for loop''. This is
+intentional. We want to understand the calculation rather than rely on
+a library that hides it. Once you become knowledgeable about filters
+you can use various libraries. 
+
+A pseudo-code of the filter implementation is shown below. 
+\subsection{The filtering function}
+\begin{lstlisting}[language=Python]
+read the array x, containing sensor measurements
+define a, say as 0.9
+b = 1.0 - a
+y = an array of the same size as x
+# Initialise the filter
+y[0] = x[0]
+for k in range(1, len(x),1):
+    y[k] = a * y[k-1] + b * x[k]
+\end{lstlisting}
+
+Notice that the two equations
+\begin{align*}
+y_{k+1}=a y_k+b x_k
+\end{align*}
+and
+\begin{align*}
+y_k=a y_{k-1}+b x_k
+\end{align*}
+describe the same filter.
+
+
+\subsection{Reading sensor data from a CSV file}
+We will use the Python library \texttt{pandas} to read the CSV file. Suppose the file is called \texttt{temperature\_data.csv} and contains:
+\begin{lstlisting}
+timestamp,temperature
+0.0,25.2
+0.1,24.7
+0.2,25.4
+0.3,24.8
+0.4,25.1
+0.5,24.6
+\end{lstlisting}
+The following code reads the file, filters the temperature measurements, and plots the result.
+\begin{lstlisting}[language=Python]
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# Configuration
+filename = "temperature_data.csv"
+time_column = "timestamp"
+sensor_column = "temperature"
+
+# Filter coefficient
+a = 0.9
+
+# Read CSV file
+data = pd.read_csv(filename)
+
+# Extract time and sensor measurements
+t = data[time_column].to_numpy()
+x = data[sensor_column].to_numpy()
+
+# Apply low-pass filter
+y = low_pass_filter(x, a)
+
+# Plot results
+plt.figure(figsize=(10, 5))
+plt.plot(t, x, label="Noisy measurement", alpha=0.6)
+plt.plot(t, y, label="Filtered measurement", linewidth=2)
+
+plt.xlabel("Time (s)")
+plt.ylabel("Temperature (deg C)")
+plt.title("Low-pass filtering of sensor measurements")
+plt.legend()
+plt.grid(True)
+plt.tight_layout()
+plt.show()
+\end{lstlisting}
+
+The plot should show two curves:
+\begin{itemize}
+\item The original sensor measurements, which fluctuate.
+\item The filtered measurements, which are smoother.
+\end{itemize}
+
+The filter does not remove all noise. It reduces rapid fluctuations while retaining the slower variation in the signal.
+
+The same filtering algorithm can be applied to many different types of
+sensor data.
+
+\section{Choosing the filter coefficient}
+The coefficient \(a\) determines the behaviour of the filter. A useful
+way to understand it is to experiment with different values. Try
+re-running the filter with the following values of $a$:
+$a=0.1,0.5,0.9$. You should observe that:
+\begin{itemize}
+\item A small value of \(a\) produces an output that follows the measurements closely.
+\item A large value of \(a\) produces a smoother output.
+\item A large value of \(a\) also makes the output respond more slowly to changes in the actual signal.
+\end{itemize}
+
+There is no universally correct value of \(a\). The appropriate value
+depends on the sensor, the sampling interval, the amount of noise, and
+how quickly the physical quantity is expected to change. For example, a temperature sensor may tolerate substantial smoothing because water temperature usually changes slowly. An accelerometer measuring rapid vehicle motion may require much less smoothing.
+
+\section{Summary}
+The low-pass filter studied in this module is
+\begin{align*}
+\boxed{y_{k+1}=a y_k+(1-a)x_k}
+\end{align*}
+where:
+\begin{itemize}
+\item \(x_k\) is the noisy sensor measurement.
+\item \(y_k\) is the filtered measurement.
+\item \(a\) is the filter coefficient.
+\item \(1-a\) is the weight given to the current measurement.
+\end{itemize}
+
+The filter is recursive: each new output depends on the previous output.
+
+The filter reduces rapid fluctuations by preventing the output from following every change in the measured signal.
+
+The coefficient \(a\) controls the trade-off between noise reduction and response speed.
+
+\section{End-of-module exercises}
+Complete the following exercises independently. You may refer to the module, but you should be able to explain every line of code you submit.
+
+\subsection*{Exercise 1: Calculate the filtered values by hand}
+Consider the measurements
+\begin{align*}
+x=[10,\ 12,\ 9,\ 11].
+\end{align*}
+Use the filter coefficient
+\begin{align*}
+a=0.5
+\end{align*}
+and initialise the filter using
+\begin{align*}
+y_0=x_0.
+\end{align*}
+
+Calculate \(y_1\), \(y_2\), and \(y_3\) by hand. Show every calculation.
+
+Then write a short explanation of why the filtered values are different from the original measurements.
+
+\subsection*{Exercise 2: Implement the filter}
+Write a Python function that implements
+\begin{align*}
+y_k=a y_{k-1}+(1-a)x_k.
+\end{align*}
+
+Your function should:
+\begin{enumerate}
+\item Accept a NumPy array containing the measurements.
+\item Accept the coefficient \(a\).
+\item Return a NumPy array containing the filtered measurements.
+\item Initialise the first output using the first measurement.
+\end{enumerate}
+
+Do not use \texttt{scipy.signal}, \texttt{pandas} filtering functions, or any other filtering library.
+
+Test your function using the measurements from Exercise 1.
+
+\subsection*{Exercise 3: Investigate the effect of the coefficient}
+Use the following measurements:
+\begin{align*}
+x=[10,\ 12,\ 9,\ 11,\ 10,\ 15,\ 10,\ 10].
+\end{align*}
+
+Apply the filter using three different coefficients:
+\begin{align*}
+a=0.1,\qquad a=0.5,\qquad a=0.9.
+\end{align*}
+
+Plot the original measurements and all three filtered signals on the same graph.
+
+Answer the following questions:
+\begin{enumerate}
+\item Which coefficient produces the smoothest output?
+\item Which coefficient follows the measurements most closely?
+\item What happens when the measurement suddenly increases from 10 to 15?
+\item Why might the smoothest filter not always be the best filter?
+\end{enumerate}
+
+\subsection*{Exercise 4: Filter a real sensor data file}
+Obtain a CSV file containing measurements from one of the sensors in the laboratory.
+
+The file may contain temperature, acceleration, angular velocity, pressure, or another measured quantity.
+
+Write a Python program that:
+\begin{enumerate}
+\item Reads the CSV file.
+\item Extracts the timestamp and one sensor measurement.
+\item Applies the low-pass filter.
+\item Plots the original and filtered measurements against time.
+\end{enumerate}
+
+Submit:
+\begin{itemize}
+\item The Python code.
+\item The plot.
+\item A short description of the sensor and the measured quantity.
+\item The value of \(a\) used in the filter.
+\item A short explanation of why you selected that value.
+\end{itemize}
+
+\subsection*{Exercise 5: A sensor that suddenly changes value}
+Consider a sensor that measures a physical quantity which is initially constant at 20 units.
+
+At some point, the actual value suddenly changes to 30 units.
+
+Suppose the sensor measurements are
+\begin{align*}
+x_k=
+\begin{cases}
+20, & k<10,\\
+30, & k\geq 10.
+\end{cases}
+\end{align*}
+
+Generate 30 measurements and apply the filter with
+\begin{align*}
+a=0.8.
+\end{align*}
+
+Plot the original signal and the filtered output.
+
+Answer the following questions:
+\begin{enumerate}
+\item Does the filtered output immediately become 30?
+\item Why does it take several samples to approach 30?
+\item What would happen if \(a=0.99\)?
+\item What would happen if \(a=0\)?
+\end{enumerate}
+
+This exercise is intended to demonstrate that filtering introduces a delay in the response to changes in the actual signal.
+
+
+\section{Advanced materials (optional for first reading)}
+The following sections are not required for the first reading. They are included as reference material for engineers who encounter these situations in their work.
+
+\subsection{A. Filtering non-uniformly sampled data}
+The filter developed in the main module assumes that measurements
+arrive at equal time intervals. In practice, sensor measurements may arrive at irregular times because of:
+\begin{itemize}
+\item Communication delays.
+\item Missed measurements.
+\item Variable sensor sampling intervals.
+\item Data logging interruptions.
+\end{itemize}
+Suppose two consecutive measurements occur at times \(t_{k-1}\) and \(t_k\). The actual sampling interval is
+\begin{align*}
+\Delta t_k=t_k-t_{k-1}.
+\end{align*}
+
+The filter coefficient should now depend on this interval.
+
+One convenient approach is to use
+\begin{align*}
+\boxed{a_k=e^{-\Delta t_k/\tau}}
+\end{align*}
+where \(\tau\) is a time constant, measured in seconds. The filter becomes
+\begin{align*}
+\boxed{y_k=a_k y_{k-1}+(1-a_k)x_k}.
+\end{align*}
+Note the difference: the coefficient is recalculated for every
+measurement using its actual time interval. A smaller time interval
+gives a coefficient closer to one. A larger time interval gives a
+smaller coefficient.  Thus the filter adapts to the actual time between measurements.
+
+\textbf{Important:} If a sensor reading is missing, do not treat the missing value as zero. Skip the update or handle the missing measurement explicitly.
+
+\subsection{B. Implementing the filter in Arduino}
+In an Arduino program, measurements are usually processed online. The
+program repeatedly executes the \texttt{loop()} function. Each time a
+new sensor measurement is obtained, the filtered value is updated. The filtered value must persist between calls to \texttt{loop()}.
+
+\subsubsection*{B.1 Example: filtering an analog sensor}
+Suppose an analog sensor is connected to pin A0. The ADC produces an
+integer measurement between 0 and 1023 on a typical Arduino board with
+a 10-bit ADC. This integer value is then converted to an analog value
+by using the resolution of the ADC which depends on the reference
+voltage. For example, if the reference value is $5$V, then the
+resolution of the ADC is $5/2^{10} = 4.9$ mV. 
+
+The following example filters the ADC reading.
+
+\begin{lstlisting}[language=C++]
+const int sensorPin = A0;
+
+const float a = 0.9;
+const float b = 1.0 - a;
+
+// Filtered value has global scope.
+// It persists between calls to loop().
+float filteredValue;
+
+void setup()
+{
+    Serial.begin(115200);
+
+    // Read the first sensor measurement
+    int rawValue = analogRead(sensorPin);
+
+    // Initialise the filter
+    filteredValue = rawValue;
+}
+
+void loop()
+{
+    // Read the current sensor measurement
+    int rawValue = analogRead(sensorPin);
+
+    // Update the filtered value
+    filteredValue = a * filteredValue + b * rawValue;
+
+    // Print the result
+    Serial.println(filteredValue);
+
+    delay(10);
+}
+\end{lstlisting}
+The variable
+\begin{lstlisting}[language=C++]
+float filteredValue;
+\end{lstlisting}
+is declared outside both \texttt{setup()} and \texttt{loop()}.
+
+It therefore has global scope and retains its value between calls to \texttt{loop()}.
+
+In \texttt{setup()}, we initialise it using the first sensor measurement:
+\begin{lstlisting}[language=C++]
+filteredValue = rawValue;
+\end{lstlisting}
+The filter is then updated in \texttt{loop()} using
+\begin{lstlisting}[language=C++]
+filteredValue = a * filteredValue
+              + b * rawValue;
+\end{lstlisting}
+This is the same equation used in the Python implementation.
+
+\subsection{C. Second-order Butterworth low-pass filter}
+The first-order filter is simple and useful, but some applications require stronger attenuation of high-frequency noise.
+
+A second-order Butterworth low-pass filter is a common alternative. It is often used when a sharper frequency response is required.
+
+\subsubsection*{C.1 Designing the filter in Python}
+The SciPy command below designs a second-order Butterworth low-pass filter.
+
+\begin{lstlisting}[language=Python]
+from scipy.signal import butter
+
+# Sampling frequency in Hz
+fs = 100.0
+
+# Cutoff frequency in Hz
+fc = 5.0
+
+# Design a second-order Butterworth low-pass filter
+b, a = butter(
+    2,
+    fc,
+    btype="lowpass",
+    fs=fs
+)
+\end{lstlisting}
+
+Here:
+\begin{itemize}
+\item \texttt{2} is the filter order.
+\item \texttt{fc} is the cutoff frequency.
+\item \texttt{fs} is the sampling frequency.
+\end{itemize}
+
+The function returns the filter coefficients.
+
+\subsubsection*{C.2 Recurrence relation}
+The second-order filter can be implemented using the recurrence relation
+\begin{align*}
+\boxed{
+y_k=b_0x_k+b_1x_{k-1}+b_2x_{k-2}
+-a_1y_{k-1}-a_2y_{k-2}
+}
+\end{align*}
+
+The coefficients \(b_0,b_1,b_2,a_1,a_2\) are obtained from the \texttt{butter()} command.
+
+In Python, the filter can be applied using:
+\begin{lstlisting}[language=Python]
+from scipy.signal import lfilter
+
+y = lfilter(b, a, x)
+\end{lstlisting}
+
+The first-order filter studied in the main module requires only the previous output and current input.
+
+The second-order filter requires the previous two input values and previous two output values.
+
+For higher-order filters, it is usually preferable to use a numerically well-conditioned implementation such as second-order sections (\texttt{sos}) rather than directly implementing a long recurrence.
+
+Anyone who needs to design or implement higher-order filters should study digital signal processing, including the design of Butterworth filters and the relationship between sampling frequency and cutoff frequency.
+
+\end{document}
