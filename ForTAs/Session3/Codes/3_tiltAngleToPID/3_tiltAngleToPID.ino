@@ -76,20 +76,14 @@ void loop() {
   float accAngle = atan2((float)ax, (float)az) * 180.0 / PI;
 
   angle = 0.98 * (angle + gyroRate * dt) + 0.02 * accAngle;
-  // float error = angle - setpoint;
+  
+//////////////////////////////////////////////////////
+///                     PID Code                /////
+//////////////////////////////////////////////////////
 
-  // float output = 0;
-  // bool fallen = abs(error) > 40;
 
-  // if (fallen) {
-  //   stopMotors();
-  //   integral = 0;
-  // } else {
-  //   integral += error * dt;
-  //   integral = constrain(integral, -50, 50);
-  //   output = Kp * error + Ki * integral + Kd * gyroRate;
-  //   setMotors((int)(output * MOTOR_DIR));
-  // }
+
+
 
 #if DEBUG
   static unsigned long previousPrintTime = 0;
