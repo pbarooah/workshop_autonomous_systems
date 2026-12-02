@@ -85,7 +85,8 @@ void loop() {
     stopMotors();
     integral = 0;
   } else {
-    integral += error * dt;
+    // integral += error * dt;
+    integral = integral + error * dt;
     integral = constrain(integral, -50, 50);
     output = Kp * error + Ki * integral + Kd * gyroRate;
     setMotors((int)(output * MOTOR_DIR));

@@ -16,7 +16,7 @@ void setup()
 
 void loop()
 {
-    // Gradually increase speed: 100 to 255
+    // Gradually increase speed: 100 to 250
     for (int pwm = 100; pwm <= 250; pwm += 15)
     {
         analogWrite(ENA, pwm);
