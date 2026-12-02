@@ -299,7 +299,7 @@ y = an array of the same size as x
 # Initialise the filter
 y[0] = x[0]
 for k in range(1, len(x),1):
-    y[k] = a * y[k-1] + b * x[k]
+    y[k] = a * y[k-1] + b * x[k-1]
 \end{lstlisting}
 
 Notice that the two equations
@@ -308,68 +308,12 @@ y_{k+1}=a y_k+b x_k
 \end{align*}
 and
 \begin{align*}
-y_k=a y_{k-1}+b x_k
+y_k=a y_{k-1}+b x_{k-1}
 \end{align*}
 describe the same filter.
 
-
-\subsection{Reading sensor data from a CSV file}
-We will use the Python library \texttt{pandas} to read the CSV file. Suppose the file is called \texttt{temperature\_data.csv} and contains:
-\begin{lstlisting}
-timestamp,temperature
-0.0,25.2
-0.1,24.7
-0.2,25.4
-0.3,24.8
-0.4,25.1
-0.5,24.6
-\end{lstlisting}
-The following code reads the file, filters the temperature measurements, and plots the result.
-\begin{lstlisting}[language=Python]
-import pandas as pd
-import matplotlib.pyplot as plt
-
-# Configuration
-filename = "temperature_data.csv"
-time_column = "timestamp"
-sensor_column = "temperature"
-
-# Filter coefficient
-a = 0.9
-
-# Read CSV file
-data = pd.read_csv(filename)
-
-# Extract time and sensor measurements
-t = data[time_column].to_numpy()
-x = data[sensor_column].to_numpy()
-
-# Apply low-pass filter
-y = low_pass_filter(x, a)
-
-# Plot results
-plt.figure(figsize=(10, 5))
-plt.plot(t, x, label="Noisy measurement", alpha=0.6)
-plt.plot(t, y, label="Filtered measurement", linewidth=2)
-
-plt.xlabel("Time (s)")
-plt.ylabel("Temperature (deg C)")
-plt.title("Low-pass filtering of sensor measurements")
-plt.legend()
-plt.grid(True)
-plt.tight_layout()
-plt.show()
-\end{lstlisting}
-
-The plot should show two curves:
-\begin{itemize}
-\item The original sensor measurements, which fluctuate.
-\item The filtered measurements, which are smoother.
-\end{itemize}
-
-The filter does not remove all noise. It reduces rapid fluctuations while retaining the slower variation in the signal.
-
-The same filtering algorithm can be applied to many different types of
+The filter does not remove all noise. It reduces rapid fluctuations
+while retaining the slower variation in the signal. The same filtering algorithm can be applied to many different types of
 sensor data.
 
 \section{Choosing the filter coefficient}

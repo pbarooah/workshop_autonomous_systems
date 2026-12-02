@@ -1,4 +1,4 @@
-This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.6.12)  30 NOV 2026 13:33
+This is pdfTeX, Version 3.141592653-2.6-1.40.27 (TeX Live 2025) (preloaded format=pdflatex 2025.6.12)  2 DEC 2026 13:08
 entering extended mode
  restricted \write18 enabled.
  file:line:error style messages enabled.
@@ -869,22 +869,14 @@ File: t1lmtt.fd 2015/05/01 v1.6.1 Font defs for Latin Modern
 LaTeX Font Info:    Font shape `T1/lmtt/bx/n' in size <10> not available
 (Font)              Font shape `T1/lmtt/b/n' tried instead on input line 296.
 
-Overfull \hbox (55.67953pt too wide) in paragraph at lines 317--318
-\T1/lmr/m/n/10.95 We will use the Python li-brary \T1/lmtt/m/n/10.95 pandas \T1
-/lmr/m/n/10.95 to read the CSV file. Sup-pose the file is called \T1/lmtt/m/n/1
-0.95 temperature_data.csv
- []
-
-
 
 [5]
 
 [6]
 
-[7]
+[7{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}]
 
-[8{/usr/local/texlive/2025/texmf-dist/fonts/enc/dvips/lm/lm-mathex.enc}]
-(/usr/local/texlive/2025/texmf-dist/tex/latex/listings/lstlang1.sty
+[8] (/usr/local/texlive/2025/texmf-dist/tex/latex/listings/lstlang1.sty
 File: lstlang1.sty 2024/09/23 1.10c listings language file
 )
 (/usr/local/texlive/2025/texmf-dist/tex/latex/listings/lstlang1.sty
@@ -896,45 +888,55 @@ File: lstmisc.sty 2024/09/23 1.10c (Carsten Heinz)
 
 [9]
 
-[10]
-
-[11] (./low_pass_filter_training_module.aux)
+[10] (./low_pass_filter_training_module.aux)
  ***********
 LaTeX2e <2024-11-01> patch level 2
 L3 programming layer <2025-01-18>
  ***********
-Package rerunfilecheck Info: File `low_pass_filter_training_module.out' has not
- changed.
-(rerunfilecheck)             Checksum: 4C56381D193689BCB61EF7E1CAB79DB9;3983.
+
+
+Package rerunfilecheck Warning: File `low_pass_filter_training_module.out' has 
+changed.
+(rerunfilecheck)                Rerun to get outlines right
+(rerunfilecheck)                or use package `bookmark'.
+
+Package rerunfilecheck Info: Checksums for `low_pass_filter_training_module.out
+':
+(rerunfilecheck)             Before: 4C56381D193689BCB61EF7E1CAB79DB9;3983
+(rerunfilecheck)             After:  41C4BDAC776A4B480EF38E3CA7348658;3732.
  ) 
 Here is how much of TeX's memory you used:
- 23705 strings out of 473190
- 425392 string characters out of 5715800
- 1147057 words of memory out of 5000000
- 46383 multiletter control sequences out of 15000+600000
- 624095 words of font info for 90 fonts, out of 8000000 for 9000
+ 23632 strings out of 473190
+ 424419 string characters out of 5715800
+ 1152502 words of memory out of 5000000
+ 46353 multiletter control sequences out of 15000+600000
+ 621105 words of font info for 89 fonts, out of 8000000 for 9000
  1141 hyphenation exceptions out of 8191
- 102i,14n,107p,412b,2105s stack positions out of 10000i,1000n,20000p,200000b,200000s
-</usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/lo
-cal/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></usr/local/texliv
-e/2025/texmf-dist/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2025/tex
-mf-dist/fonts/type1/public/lm/lmmi10.pfb></usr/local/texlive/2025/texmf-dist/fo
-nts/type1/public/lm/lmmi12.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/
-public/lm/lmmi6.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/l
-mmi8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr10.pfb></
-usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr12.pfb></usr/local/t
-exlive/2025/texmf-dist/fonts/type1/public/lm/lmr17.pfb></usr/local/texlive/2025
-/texmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/local/texlive/2025/texmf-dist/
-fonts/type1/public/lm/lmri10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type
-1/public/lm/lmsy10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/l
-m/lmsy8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmtk10.pf
-b></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/lo
-cal/texlive/2025/texmf-dist/fonts/type1/public/lm/lmtti10.pfb>
-Output written on low_pass_filter_training_module.pdf (11 pages, 322351 bytes).
+ 102i,14n,107p,412b,1325s stack positions out of 10000i,1000n,20000p,200000b,200000s
+
+pdfTeX warning (dest): name{subsection.6.2} has been referenced but does not ex
+ist, replaced by a fixed one
+
+</usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbx10.pfb></usr/loca
+l/texlive/2025/texmf-dist/fonts/type1/public/lm/lmbx12.pfb></usr/local/texlive/
+2025/texmf-dist/fonts/type1/public/lm/lmex10.pfb></usr/local/texlive/2025/texmf
+-dist/fonts/type1/public/lm/lmmi10.pfb></usr/local/texlive/2025/texmf-dist/font
+s/type1/public/lm/lmmi12.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/pu
+blic/lm/lmmi6.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmm
+i8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr10.pfb></us
+r/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmr12.pfb></usr/local/tex
+live/2025/texmf-dist/fonts/type1/public/lm/lmr17.pfb></usr/local/texlive/2025/t
+exmf-dist/fonts/type1/public/lm/lmr8.pfb></usr/local/texlive/2025/texmf-dist/fo
+nts/type1/public/lm/lmri10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/
+public/lm/lmsy10.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/
+lmsy8.pfb></usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmtk10.pfb>
+</usr/local/texlive/2025/texmf-dist/fonts/type1/public/lm/lmtt10.pfb></usr/loca
+l/texlive/2025/texmf-dist/fonts/type1/public/lm/lmtti10.pfb>
+Output written on low_pass_filter_training_module.pdf (10 pages, 315999 bytes).
 
 PDF statistics:
- 408 PDF objects out of 1000 (max. 8388607)
- 355 compressed objects within 4 object streams
- 170 named destinations out of 1000 (max. 500000)
+ 354 PDF objects out of 1000 (max. 8388607)
+ 302 compressed objects within 4 object streams
+ 127 named destinations out of 1000 (max. 500000)
  165 words of extra memory for PDF output out of 10000 (max. 10000000)
 
