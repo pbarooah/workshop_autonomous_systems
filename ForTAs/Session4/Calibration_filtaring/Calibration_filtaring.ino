@@ -2,6 +2,7 @@
 #include <Wire.h>
 #include <avr/wdt.h>
 #include <math.h>
+#include <EEPROM.h>
 
 // =====================================================
 // MODE SELECTION
@@ -14,14 +15,18 @@
 
 
 // =====================================================
-// PRE-CALIBRATED GYROSCOPE BIAS VALUES
-// Update these after calibration
-// Units: degree/second
+// EEPROM GYROSCOPE CALIBRATION STORAGE
 // =====================================================
 
-const float GYRO_BIAS_X = 2.550640;
-const float GYRO_BIAS_Y = 0.393695;
-const float GYRO_BIAS_Z = 0.447814;
+#define EEPROM_ADDRESS 0
+#define EEPROM_MAGIC 0xABCD
+
+struct GyroCalibration {
+  uint16_t magic;
+  float biasX;
+  float biasY;
+  float biasZ;
+};
 
 
 // =====================================================
@@ -677,4 +682,55 @@ void stopMotors() {
   analogWrite(ENA, 0);
   analogWrite(ENB, 0);
 
+}
+
+// =====================================================
+// SAVE GYROSCOPE BIAS TO EEPROM
+// =====================================================
+
+void saveGyroBias() {
+
+  GyroCalibration data;
+
+  data.magic = EEPROM_MAGIC;
+  data.biasX = calibrationBiasX;
+  data.biasY = calibrationBiasY;
+  data.biasZ = calibrationBiasZ;
+
+  EEPROM.put(EEPROM_ADDRESS, data);
+
+  Serial.println("Gyroscope calibration saved to EEPROM.");
+}
+
+
+// =====================================================
+// LOAD GYROSCOPE BIAS FROM EEPROM
+// =====================================================
+
+bool loadGyroBias() {
+
+  GyroCalibration data;
+
+  EEPROM.get(EEPROM_ADDRESS, data);
+
+  // Check whether valid calibration exists
+  if (data.magic != EEPROM_MAGIC ||
+      !isfinite(data.biasX) ||
+      !isfinite(data.biasY) ||
+      !isfinite(data.biasZ) ||
+      fabs(data.biasX) > 50 ||
+      fabs(data.biasY) > 50 ||
+      fabs(data.biasZ) > 50) {
+
+    Serial.println("ERROR: No valid calibration in EEPROM!");
+    return false;
+  }
+
+  calibrationBiasX = data.biasX;
+  calibrationBiasY = data.biasY;
+  calibrationBiasZ = data.biasZ;
+
+  gyroBias = calibrationBiasY;
+
+  return true;
 }
