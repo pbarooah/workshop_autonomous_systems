@@ -63,6 +63,7 @@ void loop() {
   int16_t ax, ay, az, gx, gy, gz;
   
   if (!readMPU(ax, ay, az, gx, gy, gz)) {
+    Serial.println("Unable to read IMU. Check the I2C");
     stopMotors();
     return;                          
   }
