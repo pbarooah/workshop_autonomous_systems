@@ -43,21 +43,20 @@ struct GyroCalibration {
 // DEBUG
 // =====================================================
 
-#define DEBUG 0
+#define DEBUG 1
 
 
 // =====================================================
 // MOTOR PINS
 // =====================================================
 
-const int ENA = 9;
-const int IN1 = 7;
-const int IN2 = 6;
+const int ENA = 5;
+const int IN1 = 11;
+const int IN2 = 10;
 
-const int ENB = 10;
-const int IN3 = 5;
-const int IN4 = 4;
-
+const int IN3 = 9;
+const int IN4 = 8;
+const int ENB = 6;
 
 // =====================================================
 // PID TUNING
