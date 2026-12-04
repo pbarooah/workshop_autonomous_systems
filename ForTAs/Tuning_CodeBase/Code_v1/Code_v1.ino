@@ -1,3 +1,13 @@
+// Working code with PID controller
+// Updated: 04/Dec/2026 11:59 am
+// By Subhadeep Paul
+// List of Updates:
+//               -  the tuning parameters
+//               -  Added error indicator with built-in LED
+//               -  Callibration code: Now calibration data is saved in EEPROM
+//               -  Updated comments for better understanding of the code. 
+
+
 
 #include <Wire.h>
 #include <avr/wdt.h>
@@ -8,8 +18,8 @@
 // MODE SELECTION
 // =====================================================
 
-// 1 = CALIBRATION MODE
-// 0 = RUNNING MODE
+// 1 = CALIBRATION MODE. Calibration Data saved in EEPROM.
+// 0 = RUNNING MODE. Calibration Data load from EEPROM.
 
 #define CALIBRATION_MODE 0
 
@@ -53,9 +63,16 @@ const int IN4 = 4;
 // PID TUNING
 // =====================================================
 
-float Kp = 30;
-float Ki = 0.5;
+float Kp = 33;
+float Ki = 13.0;
 float Kd = 2.1;
+
+float ff = 1.0;  // Range: [0, 1]
+// Forgetting factor (ff) applied to the integral term so older errors decay
+// and carry less weight than recent ones (helps prevent windup/stale drift).
+//   ff = 0.0: Drops all prior error history; only current error applies (P-like behavior).
+//   ff = 1.0: Retains full error history with equal weight (standard I behavior).
+
 
 
 float setpoint = 0.0;
@@ -196,6 +213,7 @@ void setup() {
     Serial.print("GYRO_BIAS_Z = ");
     Serial.println(calibrationBiasZ, 6);
 
+    // Slow blink Built-in LED for 2 times and turn OFF LED for indecationg Calibration Data saved in EEPROM
     digitalWrite(LED_BUILTIN, HIGH);
     delay(500);
     digitalWrite(LED_BUILTIN, LOW);
@@ -208,6 +226,8 @@ void setup() {
   } else {
 
     Serial.println("Calibration failed. EEPROM unchanged.");
+
+    // Abrupt blink Built-in LED (ON for 0.5s and OFF for 1.5s) for 2 times and turn ON LED for indecationg Calibration Data not saved in EEPROM
     digitalWrite(LED_BUILTIN, HIGH);
     delay(500);
     digitalWrite(LED_BUILTIN, LOW);
@@ -244,6 +264,11 @@ void setup() {
 
     while (1) {
       stopMotors();
+      // Abrupt blink Built-in LED (ON for 0.5s and OFF for 1s) for indecationg Calibration Data not found EEPROM
+      digitalWrite(LED_BUILTIN, HIGH);
+      delay(500);
+      digitalWrite(LED_BUILTIN, LOW);
+      delay(1000);
     }
   }
 
@@ -269,6 +294,11 @@ void setup() {
 
     while (1) {
       stopMotors();
+      // Abrupt blink Built-in LED (ON for 1s and OFF for 0.5s) for indecationg IMU failed.
+      digitalWrite(LED_BUILTIN, HIGH);
+      delay(1000);
+      digitalWrite(LED_BUILTIN, LOW);
+      delay(500);
     }
   }
 
@@ -311,6 +341,11 @@ void loop() {
     Serial.println("Unable to read IMU. Check the I2C");
 
     stopMotors();
+    // Abrupt blink Built-in LED (ON for 1s and OFF for 0.5s) for indecationg IMU failed.
+      digitalWrite(LED_BUILTIN, HIGH);
+      delay(1000);
+      digitalWrite(LED_BUILTIN, LOW);
+      delay(500);
 
     return;
   }
@@ -444,13 +479,15 @@ void loop() {
 
     integral = 0;
 
-  } 
-  else {
+  } else {
 
     // ---------- Integral ----------
-    integral = 0.99 * integral + error * dt;
+    integral = ff * integral + error * dt;
 
-    integral = constrain(integral, -10, 10);
+    // for integral windup we are limiting the abs value of I error within 100.
+    // This 100 is a user defined value and if your bot need any other value the change it. (Do not change these 2 line of comment)
+    integral = constrain(integral, -100, 100);
+    
 
     // ---------- PID Output ----------
     output = Kp * error
@@ -682,7 +719,7 @@ void setMotors(int speed) {
   digitalWrite(IN3, forward);
   digitalWrite(IN4, !forward);
 
-  analogWrite(ENA, pwm*0.97);
+  analogWrite(ENA, pwm * 0.97);
   analogWrite(ENB, pwm);
 }
 
