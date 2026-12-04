@@ -51,8 +51,8 @@ struct GyroCalibration {
 // =====================================================
 
 const int ENA = 5;
-const int IN1 = 11;
-const int IN2 = 10;
+const int IN1 = 10;
+const int IN2 = 11;
 
 const int IN3 = 9;
 const int IN4 = 8;
