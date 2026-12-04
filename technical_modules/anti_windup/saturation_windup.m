@@ -1,20 +1,30 @@
 clear all
 close all;
 
+
+%################################################
+simulation_type = 'windup';
+%simulation_type = 'anti_windup'
+%################################################
 umin = -10;
 umax = 10;
 
+Ki = 1;
+Kp = 0.5;
+b0 =2;
+a1 = 1;
+a0 = 5;
+
 %reference signal
-ref_amp = 10;
-ref_period = 10;
+ref_amp = 6;
+ref_period = 40;
 ref_dutyCycle = 50;
 
-%simulation_type = 'windup';
-simulation_type = 'anti_windup'
+stop_time = 2*ref_period;
 
 if strcmp(simulation_type,'windup')
     
-    outdata = sim('with_windup');
+    outdata = sim('with_windup', 'StopTime', num2str(stop_time));
     t = outdata.y.time;
     y = outdata.y.signals.values;
     ref = outdata.r;
@@ -53,7 +63,7 @@ if strcmp(simulation_type,'windup')
 else
 
     % run PI controller without anti-windup
-    outdata = sim('with_windup');
+    outdata = sim('with_windup', 'StopTime', num2str(stop_time));
 
     % save original PI results
     tout_PI = outdata.y.time;
@@ -63,7 +73,7 @@ else
     u_actual_PI = outdata.u.signals.values;
 
     % Run PI controller with anti-windup
-    outdata = sim('anti_windup');
+    outdata = sim('anti_windup', 'StopTime', num2str(stop_time));
 
     % Extract anti-windup results
     tout_AW = outdata.y.time;
