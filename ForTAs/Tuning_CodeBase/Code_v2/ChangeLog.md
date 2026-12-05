@@ -7,7 +7,7 @@ Update 5-Dec-2026 12:36pm
     
 - Change the sequence
     - first do bias correction
-    - Then low pass filter
+    - Then low pass filter (LPF)
     - the bias correction in acc is still not working
 ---
 Update: 5-Dec-2026 2:30am

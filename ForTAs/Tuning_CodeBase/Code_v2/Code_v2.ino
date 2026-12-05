@@ -1,34 +1,3 @@
-// Working code with sparkbee circuit diagram
-// Updated 5-Dec-2026 2:30am by Subhadeep Paul (spaul99)
-
-// *** NOTE: Code is fully working in my system and bot. Your bot might need a different set of PID parameters.
-
-//  ====================================================================================== 
-//      CHANGE LOG 
-//  ====================================================================================== 
-
-// - Changed the code structure : helper function -> setup function -> loop function
-
-// - added integral Anti-windup design and removed the saturating integral term
-
-// - Changed bias calculation to get bias for ax, gy, and az in place of gx, gy, gz. 
-//    Reason: we are not using gx & gz so no point calculating those. 
-//    Although, bias correction for ax, az are not applied in this version as that brings some unstability which needs to be resolved first before release.
-
-// - Removed unnecessary codes/variables: Removed related codes for ay, gx, and gz so reduce unnecessary complexity
-
-// - Refined DEBUG part to print necessary parameters only
-
-// - Renamed a lot of variable names so that the parameters and variables are understandable by just looking at the name (atleast I think that way for now, some might still be named terribly)
-//      example of renames: pwm -> control_input_pwm, setpoint -> ref_angle, angle -> tilt_angle, ... many more. check !!!
-
-// - Added correction factor (MotorA_cf & MotorB_cf) for motor speed. In case of both motor having differance in speed change those parameters.
-
-// - Callibration follows the previous EEPROM saving method: in CALIBRATION MODE the bias data will get saved in the EEPROM and in RUNNING MODE it will load the bias data from EEPROM
-
-// - built-in LED is used as indicator so we can debug without serial monitor. Check each point of error or successcode. there is a way to view it in built-in LED.
-
-// -------------------------------------------------------------- x --------------------------------------------------------------
 
 #include <Wire.h>
 #include <avr/wdt.h>
@@ -84,7 +53,7 @@ const float MotorB_cf = 0.97;
 // =====================================================
 
 float Kp = 30;
-float Ki = 13.0;
+float Ki = 13;
 float Kd = 2.1;
 
 
@@ -589,7 +558,7 @@ void loop() {
 
 
   // =================================================
-  // 1. CONVERT RAW IMU DATA
+  // CONVERT RAW IMU DATA
   // =================================================
 
   // Accelerometer (g)
@@ -602,7 +571,13 @@ void loop() {
 
 
   // =================================================
-  // 2. INITIALIZE LOW PASS FILTERS
+  // BIAS CORRECTION
+  // =================================================
+  gy_ds = gy_ds - y_gyroBias;
+
+
+  // =================================================
+  // INITIALIZE LOW PASS FILTERS
   // =================================================
 
   if (!filterInitialized) {
@@ -630,17 +605,11 @@ void loop() {
     gy_ds, gy_f, gyroCutoff, dt);
 
 
-
-
-  // =================================================
-  // BIAS CORRECTION
-  // =================================================
-
   // Apply direction sign and bias correction
-  float gy_corrected = GYRO_SIGN * (gy_f - y_gyroBias);
+  float gy_corrected = GYRO_SIGN * gy_f;
 
-  float ax_corrected = ax_f; //- x_accBias;
-  float az_corrected = az_f; //- z_accBias + 1; 
+  float ax_corrected = ax_f;
+  float az_corrected = az_f;
 
   // =================================================
   // 6. ACCELEROMETER ANGLE
