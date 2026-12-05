@@ -7,7 +7,7 @@
 // =====================================================
 // MODE SELECTION
 // =====================================================
-#define DEBUG 1
+#define DEBUG 0
 
 #define CALIBRATION_MODE 0
 // 1 = CALIBRATION MODE. Calibration Data saved in EEPROM.
