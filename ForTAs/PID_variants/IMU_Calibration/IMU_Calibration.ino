@@ -4,13 +4,13 @@
 #include <EEPROM.h>
 
 // =====================================================
-// EEPROM GYROSCOPE CALIBRATION STORAGE
+// EEPROM IMU CALIBRATION STORAGE
 // =====================================================
 
 #define EEPROM_ADDRESS 0
 #define EEPROM_MAGIC 0xABCD
 
-struct GyroCalibration {
+struct IMU_Calibration {
   uint16_t magic;
   float AccBiasX;
   float GyroBiasY;
@@ -100,7 +100,7 @@ bool calibrateIMU() {
   }
 
   // =================================================
-  // CALCULATE GYROSCOPE BIAS
+  // CALCULATE IMU BIAS
   // =================================================
 
   if (n > 0) {
@@ -133,7 +133,7 @@ bool calibrateIMU() {
 
   else {
 
-    Serial.println("ERROR: No valid gyro samples!");
+    Serial.println("ERROR: No valid IMU samples!");
     Serial.println("Calibration unsuccessful.");
 
     return false;
@@ -141,12 +141,12 @@ bool calibrateIMU() {
 }
 
 // =====================================================
-// SAVE GYROSCOPE BIAS TO EEPROM
+// SAVE IMU BIAS TO EEPROM
 // =====================================================
 
 void saveIMUBias() {
 
-  GyroCalibration data;
+  IMU_Calibration data;
 
   data.magic = EEPROM_MAGIC;
   data.AccBiasX = x_accBias;
@@ -195,7 +195,7 @@ void setup() {
 
   Serial.println();
   Serial.println("====================================");
-  Serial.println("       GYROSCOPE CALIBRATION");
+  Serial.println("       IMU CALIBRATION");
   Serial.println("====================================");
 
   Serial.println("Keep the robot completely still.");

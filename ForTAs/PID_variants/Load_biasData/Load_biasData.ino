@@ -3,13 +3,13 @@
 #include <math.h>
 
 // =====================================================
-// EEPROM GYROSCOPE CALIBRATION STORAGE
+// EEPROM IMU CALIBRATION STORAGE
 // =====================================================
 
 #define EEPROM_ADDRESS 0
 #define EEPROM_MAGIC 0xABCD
 
-struct GyroCalibration {
+struct IMU_Calibration {
   uint16_t magic;
   float AccBiasX;
   float GyroBiasY;
@@ -21,12 +21,12 @@ float y_gyroBias = 0.0;
 float z_accBias = 0.0;
 
 // =====================================================
-// LOAD GYROSCOPE BIAS FROM EEPROM
+// LOAD IMU BIAS FROM EEPROM
 // =====================================================
 
 bool loadIMUBias() {
 
-  GyroCalibration data;
+  IMU_Calibration data;
 
   EEPROM.get(EEPROM_ADDRESS, data);
 
@@ -81,7 +81,7 @@ void setup() {
   Serial.println("Calibration loaded successfully!");
 
   Serial.println();
-  Serial.println("========== GYRO BIAS ==========");
+  Serial.println("========== IMU BIAS ==========");
 
   Serial.print("ACC_BIAS_X  = ");
   Serial.println(x_accBias, 6);

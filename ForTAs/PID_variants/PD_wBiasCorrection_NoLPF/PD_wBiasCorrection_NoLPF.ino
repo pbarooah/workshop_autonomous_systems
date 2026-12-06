@@ -4,20 +4,16 @@
 #include <math.h>
 #include <EEPROM.h>
 
-#define CALIBRATION_MODE 0
-// 1 = CALIBRATION MODE. Calibration Data saved in EEPROM.
-// 0 = RUNNING MODE. Calibration Data load from EEPROM.
-
 
 
 // =====================================================
-// EEPROM GYROSCOPE CALIBRATION STORAGE
+// EEPROM IMU CALIBRATION STORAGE
 // =====================================================
 
 #define EEPROM_ADDRESS 0
 #define EEPROM_MAGIC 0xABCD
 
-struct GyroCalibration {
+struct IMU_Calibration {
   uint16_t magic;
   float AccBiasX;
   float GyroBiasY;
@@ -29,7 +25,9 @@ struct GyroCalibration {
 // Controller Gain
 // =====================================================
 
-float Kp = 10;
+float Kp = 25;
+float Kd = 2.1;
+
 
 // =====================================================
 // MOTOR PINS & Parameters
@@ -74,12 +72,6 @@ float x_accBias = 0.0;
 float y_gyroBias = 0.0;
 float z_accBias = 0.0;
 
-float ax_f = 0;
-float az_f = 0;
-
-float gy_f = 0;
-
-bool filterInitialized = false;
 
 // =====================================================
 // COMPLEMENTARY FILTER
@@ -182,108 +174,13 @@ void stopMotors() {
 }
 
 
-
 // =====================================================
-// GYROSCOPE CALIBRATION
-// =====================================================
-
-bool calibrateIMU() {
-
-  const int samples = 5000;
-
-  long sumX = 0;
-  long sumY = 0;
-  long sumZ = 0;
-
-  int n = 0;
-
-  Serial.println("Collecting accX, gyroY, accZ samples...");
-
-  for (int i = 0; i < samples; i++) {
-
-    int16_t ax, ay, az, gx, gy, gz;
-
-    if (readMPU(ax, ay, az, gx, gy, gz)) {
-
-      sumX += ax;
-      sumY += gy;
-      sumZ += az;
-
-      n++;
-      digitalWrite(LED_BUILTIN, (n % 20 == 0));
-    }
-
-    delay(3);
-  }
-
-  // =================================================
-  // CALCULATE GYROSCOPE BIAS
-  // =================================================
-
-  if (n > 0) {
-
-    x_accBias = (sumX / (float)n) / 16384.0;
-    y_gyroBias = (sumY / (float)n) / 131.0;
-    z_accBias = (sumZ / (float)n) / 16384.0;
-
-    Serial.println();
-    Serial.println("========== GYRO BIAS ==========");
-
-    Serial.print("ACC_BIAS_X = ");
-    Serial.println(x_accBias, 6);
-
-    Serial.print("GYRO_BIAS_Y = ");
-    Serial.println(y_gyroBias, 6);
-
-    Serial.print("ACC_BIAS_Z = ");
-    Serial.println(z_accBias, 6);
-
-    Serial.println("==============================");
-
-    Serial.print("Valid samples: ");
-    Serial.print(n);
-    Serial.print(" / ");
-    Serial.println(samples);
-
-    return true;
-  }
-
-  else {
-
-    Serial.println("ERROR: No valid gyro samples!");
-    Serial.println("Calibration unsuccessful.");
-
-    return false;
-  }
-}
-
-
-// =====================================================
-// SAVE GYROSCOPE BIAS TO EEPROM
-// =====================================================
-
-void saveIMUBias() {
-
-  GyroCalibration data;
-
-  data.magic = EEPROM_MAGIC;
-  data.AccBiasX = x_accBias;
-  data.GyroBiasY = y_gyroBias;
-  data.AccBiasZ = z_accBias;
-
-  EEPROM.put(EEPROM_ADDRESS, data);
-
-  Serial.println("Gyroscope calibration saved to EEPROM.");
-}
-
-
-// =====================================================
-// LOAD GYROSCOPE BIAS FROM EEPROM
+// LOAD IMU BIAS FROM EEPROM
 // =====================================================
 
 bool loadIMUBias() {
 
-  GyroCalibration data;
+  IMU_Calibration data;
 
   EEPROM.get(EEPROM_ADDRESS, data);
 
@@ -302,21 +199,6 @@ bool loadIMUBias() {
   return true;
 }
 
-
-
-// =====================================================
-// LOW PASS FILTER
-// =====================================================
-
-float lowPassFilter(
-  float current,
-  float previous,
-  float dt) {
-
-  float alpha_lp = 0.3;
-
-  return alpha_lp * previous + (1.0 - alpha_lp) * current;
-}
 
 
 
@@ -365,81 +247,11 @@ void setup() {
 
   delay(100);
 
-
-  // =================================================
-  // CALIBRATION MODE
-  // =================================================
-#if CALIBRATION_MODE == 1
-
-  Serial.println();
-  Serial.println("====================================");
-  Serial.println("       GYROSCOPE CALIBRATION");
-  Serial.println("====================================");
-
-  Serial.println("Keep the robot completely still.");
-  Serial.println("Calibration starting in 3 seconds...");
-
-  delay(3000);
-
-  if (calibrateIMU()) {
-
-    // Save newly calculated biases
-    saveIMUBias();
-
-    Serial.println();
-    Serial.println("Calibration completed successfully!");
-
-    Serial.print("ACC_BIAS_X = ");
-    Serial.println(x_accBias, 6);
-
-    Serial.print("GYRO_BIAS_Y = ");
-    Serial.println(y_gyroBias, 6);
-
-    Serial.print("ACC_BIAS_Z = ");
-    Serial.println(z_accBias, 6);
-
-    // Slow blink Built-in LED for 2 times and turn OFF LED for indecationg Calibration Data saved in EEPROM
-    digitalWrite(LED_BUILTIN, HIGH);
-    delay(500);
-    digitalWrite(LED_BUILTIN, LOW);
-    delay(500);
-    digitalWrite(LED_BUILTIN, HIGH);
-    delay(500);
-    digitalWrite(LED_BUILTIN, LOW);
-    delay(500);
-
-  } else {
-
-    Serial.println("Calibration failed. EEPROM unchanged.");
-    // Abrupt blink Built-in LED (ON for 0.5s and OFF for 1.5s) for 2 times and turn ON LED
-    // for indecationg Calibration Data not saved in EEPROM
-    digitalWrite(LED_BUILTIN, HIGH);
-    delay(500);
-    digitalWrite(LED_BUILTIN, LOW);
-    delay(1500);
-    digitalWrite(LED_BUILTIN, HIGH);
-    delay(500);
-    digitalWrite(LED_BUILTIN, LOW);
-    delay(1500);
-    digitalWrite(LED_BUILTIN, HIGH);
-    delay(500);
-    digitalWrite(LED_BUILTIN, LOW);
-    delay(1500);
-    digitalWrite(LED_BUILTIN, HIGH);
-  }
-
-  Serial.println("Robot will remain stopped.");
-
-  while (1) {
-    stopMotors();
-  }
-
-#else
   // =================================================
   // LOAD CALIBRATION FROM EEPROM
   // =================================================
 
-  Serial.println("Loading gyro calibration from EEPROM...");
+  Serial.println("Loading IMU calibration from EEPROM...");
 
   if (!loadIMUBias()) {
 
@@ -496,8 +308,6 @@ void setup() {
 
   // ---------- Watchdog ----------
   wdt_enable(WDTO_2S);
-
-#endif
 }
 
 void loop() {
@@ -548,45 +358,15 @@ void loop() {
   gy_ds = gy_ds - y_gyroBias;
 
 
-  // =================================================
-  // INITIALIZE LOW PASS FILTERS
-  // =================================================
-
-  if (!filterInitialized) {
-
-    ax_f = ax_g;
-    az_f = az_g;
-
-    gy_f = gy_ds;
-
-    filterInitialized = true;
-  }
-
-
-  // =================================================
-  // LOW PASS FILTER
-  // =================================================
-
-  ax_f = lowPassFilter(
-    ax_g, ax_f, dt);
-
-  az_f = lowPassFilter(
-    az_g, az_f, dt);
-
-  gy_f = lowPassFilter(
-    gy_ds, gy_f, dt);
-
-
 
   // Apply direction sign and bias correction
-  float gy_corrected = GYRO_SIGN * gy_f;
-  ;
+  float gy_corrected = GYRO_SIGN * gy_ds;
 
   // =================================================
   // ACCELEROMETER ANGLE
   // =================================================
 
-  float tiltAngle_acc = atan2(ax_f, az_f) * 180.0 / PI;
+  float tiltAngle_acc = atan2(ax_g, az_g) * 180.0 / PI;
 
   // =================================================
   // COMPLEMENTARY FILTER
@@ -598,7 +378,7 @@ void loop() {
 
 
   // =================================================
-  // P CONTROLLER
+  // PD CONTROLLER
   // =================================================
 
   float error = tilt_angle - ref_angle;
@@ -608,9 +388,10 @@ void loop() {
   if (fallen) {
     stopMotors();
   } else {
-    float p_output = Kp * error;
+    float pd_output = Kp * error
+                     + Kd * gy_corrected;
 
-    setMotors((int)(p_output * MOTOR_DIR));
+    setMotors((int)(pd_output * MOTOR_DIR));
   }
 
   LastPrintTime = LastPrintTime + dt;
@@ -620,11 +401,11 @@ void loop() {
     Serial.println("\n============================================");
 
     Serial.print("  AccX              : ");
-    Serial.print(ax_f, 4);
+    Serial.print(ax_g, 4);
     Serial.println(" g");
 
     Serial.print("  AccZ              : ");
-    Serial.print(az_f, 4);
+    Serial.print(az_g, 4);
     Serial.println(" g");
 
     Serial.print("  GyroY              : ");
